@@ -12,10 +12,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: SSPACE-V183.2-STABILITE/package-lock.json
       - name: Verify V183.2 archive is present
-        run: test -f SSPACE-V183.2-STABILITE-ANDROID.zip
+        run: |
+          if [ ! -f SSPACE-V183.2-STABILITE-ANDROID.zip ]; then
+            echo "::error::Missing SSPACE-V183.2-STABILITE-ANDROID.zip at repository root."
+            exit 1
+          fi
       - name: Extract V183.2
         run: |
           mkdir -p project
