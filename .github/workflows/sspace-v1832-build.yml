@@ -1,0 +1,31 @@
+name: SSPACE V183.2 build verification
+on:
+  pull_request:
+  push:
+    branches: [main, integration/v183.2-render]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SSPACE-V183.2-STABILITE/package-lock.json
+      - name: Verify V183.2 archive is present
+        run: test -f SSPACE-V183.2-STABILITE-ANDROID.zip
+      - name: Extract V183.2
+        run: |
+          mkdir -p project
+          unzip -q SSPACE-V183.2-STABILITE-ANDROID.zip -d project
+          test -f project/SSPACE-V183.2-STABILITE/package.json
+      - name: Install dependencies
+        working-directory: project/SSPACE-V183.2-STABILITE
+        run: npm install --no-audit --no-fund
+      - name: Build Social and Messenger
+        working-directory: project/SSPACE-V183.2-STABILITE
+        run: npm run build
+      - name: Verify Messenger output
+        run: test -s project/SSPACE-V183.2-STABILITE/dist/messenger/index.html
