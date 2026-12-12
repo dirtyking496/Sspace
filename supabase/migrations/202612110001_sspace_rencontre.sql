@@ -139,6 +139,7 @@ alter table public.encounter_event_members enable row level security;
 alter table public.encounter_subscriptions enable row level security;
 
 revoke all on public.encounter_profiles, public.encounter_preferences, public.encounter_likes, public.encounter_matches, public.encounter_messages, public.encounter_blocks, public.encounter_reports, public.encounter_events, public.encounter_event_members, public.encounter_subscriptions from anon, authenticated, public;
+grant select,insert,update on public.encounter_subscriptions to service_role;
 grant select on public.encounter_profiles to authenticated;
 grant insert (user_id,display_name,age,bio,intent,interests,city,region,country,avatar_url,visible,adult_confirmed_at,updated_at) on public.encounter_profiles to authenticated;
 grant update (display_name,age,bio,intent,interests,city,region,country,avatar_url,visible,adult_confirmed_at,updated_at) on public.encounter_profiles to authenticated;
@@ -306,7 +307,10 @@ begin
     raise exception 'Cette fonction nécessite RENCONTRE Premium';
   end if;
   return query select l.from_user_id,l.like_type,l.created_at
-    from public.encounter_likes l where l.to_user_id = v_me order by l.created_at desc limit 100;
+    from public.encounter_likes l where l.to_user_id = v_me
+    and not exists(select 1 from public.encounter_blocks b where
+      (b.blocker_id=v_me and b.blocked_id=l.from_user_id) or (b.blocker_id=l.from_user_id and b.blocked_id=v_me))
+    order by l.created_at desc limit 100;
 end;
 $;
 revoke all on function private.encounter_get_incoming_likes() from public, anon, authenticated;
