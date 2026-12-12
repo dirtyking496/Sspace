@@ -149,7 +149,7 @@ revoke all on public.encounter_profiles, public.encounter_preferences, public.en
 grant select,insert,update on public.encounter_subscriptions to service_role;
 grant select on public.encounter_profiles to authenticated;
 grant insert (user_id,display_name,age,bio,intent,interests,city,region,country,avatar_url,visible,show_region,adult_confirmed_at,updated_at) on public.encounter_profiles to authenticated;
-grant update (display_name,age,bio,intent,interests,city,region,country,avatar_url,visible,adult_confirmed_at,updated_at) on public.encounter_profiles to authenticated;
+grant update (display_name,age,bio,intent,interests,city,region,country,avatar_url,visible,show_region,adult_confirmed_at,updated_at) on public.encounter_profiles to authenticated;
 grant select, insert, update on public.encounter_preferences to authenticated;
 grant select on public.encounter_likes to authenticated;
 grant select on public.encounter_matches to authenticated;
