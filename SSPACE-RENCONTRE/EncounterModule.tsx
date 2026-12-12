@@ -89,6 +89,24 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
     return () => { alive = false; void supabase.removeChannel(channel); };
   }, [supabase, activeMatch]);
 
+  const startPremiumCheckout = async () => {
+    setBusy(true);
+    const result = await supabase.functions.invoke("encounter-create-checkout", { body: {} });
+    setBusy(false);
+    if (result.error) { setNotice(result.error.message); return; }
+    if (result.data?.url) window.location.assign(result.data.url);
+    else setNotice("Lien de paiement indisponible.");
+  };
+
+  const openBillingPortal = async () => {
+    setBusy(true);
+    const result = await supabase.functions.invoke("encounter-customer-portal", { body: {} });
+    setBusy(false);
+    if (result.error) { setNotice(result.error.message); return; }
+    if (result.data?.url) window.location.assign(result.data.url);
+    else setNotice("Portail de facturation indisponible.");
+  };
+
   const saveProfile = async () => {
     if (Number(profileForm.age) < 18) { setNotice("SSPACE RENCONTRE est réservé aux adultes de 18 ans et plus."); return; }
     if (!profileForm.display_name.trim()) { setNotice("Entre un nom d'affichage."); return; }
@@ -232,7 +250,7 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
           <label>Distance maximale (km)<input type="number" min="1" max="500" value={preferences.max_distance_km} onChange={e => setPreferences({ ...preferences, max_distance_km: Number(e.target.value) })}/></label>
           <label>Intentions<select multiple value={preferences.intents} onChange={e => setPreferences({ ...preferences, intents: Array.from(e.target.selectedOptions).map(x => x.value) })}>{INTENTS.map(x => <option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label>
         </div><label className="encounter-switch"><input type="checkbox" checked={preferences.show_region} onChange={e => setPreferences({ ...preferences, show_region: e.target.checked })}/>Afficher ma région</label><button className="encounter-primary" onClick={() => void savePreferences()}>Enregistrer les filtres</button></div>
-        <div className="encounter-panel"><h2>Abonnement</h2><p>Offre actuelle : gratuite. Les fonctions Premium s'activent uniquement après validation du paiement côté serveur.</p><span className="encounter-pill">FREEMIUM</span></div>
+        <div className="encounter-panel"><h2>Abonnement</h2><p>Les fonctions Premium sont attribuées après validation Stripe côté serveur.</p><span className="encounter-pill">FREEMIUM</span><div className="encounter-actions" style={{marginTop:14}}><button className="encounter-primary" disabled={busy} onClick={() => void startPremiumCheckout()}>Passer à Premium</button><button className="encounter-secondary" disabled={busy} onClick={() => void openBillingPortal()}>Gérer mon abonnement</button></div></div>
       </section>}
       <footer className="encounter-footer">SSPACE RENCONTRE · 18+ · Respect, consentement et sécurité.</footer>
     </main>
