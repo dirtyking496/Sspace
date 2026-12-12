@@ -1,13 +1,18 @@
 import Stripe from "https://esm.sh/stripe@17.7.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { httpClient: Stripe.createFetchHttpClient() });
+const stripeSecret = Deno.env.get("STRIPE_SECRET_KEY");
+if (!stripeSecret) throw new Error("Missing STRIPE_SECRET_KEY");
+const stripe = new Stripe(stripeSecret, { httpClient: Stripe.createFetchHttpClient() });
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const priceId = Deno.env.get("STRIPE_ENCOUNTER_PRICE_ID")!;
-const successUrl = Deno.env.get("ENCOUNTER_SUCCESS_URL")!;
-const cancelUrl = Deno.env.get("ENCOUNTER_CANCEL_URL")!;
+const priceId = Deno.env.get("STRIPE_ENCOUNTER_PRICE_ID");
+if (!priceId) throw new Error("Missing STRIPE_ENCOUNTER_PRICE_ID");
+const successUrl = Deno.env.get("ENCOUNTER_SUCCESS_URL");
+if (!successUrl) throw new Error("Missing ENCOUNTER_SUCCESS_URL");
+const cancelUrl = Deno.env.get("ENCOUNTER_CANCEL_URL");
+if (!cancelUrl) throw new Error("Missing ENCOUNTER_CANCEL_URL");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
 Deno.serve(async (req) => {
