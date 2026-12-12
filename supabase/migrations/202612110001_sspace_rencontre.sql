@@ -242,12 +242,12 @@ begin
   if p_like_type not in ('like','super_like') then raise exception 'Invalid like type'; end if;
   if p_like_type = 'super_like' and not exists (
     select 1 from public.encounter_subscriptions s
-    where s.user_id = v_me and s.plan = 'premium' and s.status = 'active'
+    where s.user_id = v_me and s.plan = 'premium' and s.status in ('active','trialing')
       and (s.current_period_end is null or s.current_period_end > now())
   ) then raise exception 'Super Like requires SSPACE RENCONTRE Premium'; end if;
   if not exists (
     select 1 from public.encounter_subscriptions s
-    where s.user_id = v_me and s.plan = 'premium' and s.status = 'active'
+    where s.user_id = v_me and s.plan = 'premium' and s.status in ('active','trialing')
       and (s.current_period_end is null or s.current_period_end > now())
   ) and (select count(*) from public.encounter_likes l
          where l.from_user_id = v_me and l.created_at > now() - interval '24 hours') >= 15
@@ -302,7 +302,7 @@ declare v_me uuid := auth.uid();
 begin
   if v_me is null then raise exception 'Authentication required'; end if;
   if not exists (select 1 from public.encounter_subscriptions s where s.user_id = v_me
-    and s.plan = 'premium' and s.status = 'active'
+    and s.plan = 'premium' and s.status in ('active','trialing')
     and (s.current_period_end is null or s.current_period_end > now())) then
     raise exception 'Cette fonction nécessite RENCONTRE Premium';
   end if;
