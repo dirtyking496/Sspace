@@ -127,6 +127,12 @@ create index if not exists encounter_matches_user_b_idx on public.encounter_matc
 create index if not exists encounter_messages_match_idx on public.encounter_messages(match_id, created_at);
 create index if not exists encounter_events_start_idx on public.encounter_events(status, starts_at);
 
+-- Enable Realtime delivery for private match messages; row access remains controlled by RLS.
+do $ begin
+  alter publication supabase_realtime add table public.encounter_messages;
+exception when duplicate_object then null;
+end $;
+
 alter table public.encounter_profiles enable row level security;
 alter table public.encounter_preferences enable row level security;
 alter table public.encounter_likes enable row level security;
