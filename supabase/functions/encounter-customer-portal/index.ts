@@ -1,11 +1,14 @@
 import Stripe from "https://esm.sh/stripe@17.7.0?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { httpClient: Stripe.createFetchHttpClient() });
+const stripeSecret = Deno.env.get("STRIPE_SECRET_KEY");
+if (!stripeSecret) throw new Error("Missing STRIPE_SECRET_KEY");
+const stripe = new Stripe(stripeSecret, { httpClient: Stripe.createFetchHttpClient() });
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const returnUrl = Deno.env.get("ENCOUNTER_BILLING_RETURN_URL")!;
+const returnUrl = Deno.env.get("ENCOUNTER_BILLING_RETURN_URL");
+if (!returnUrl) throw new Error("Missing ENCOUNTER_BILLING_RETURN_URL");
 const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
 Deno.serve(async (req) => {
