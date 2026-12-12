@@ -37,7 +37,8 @@ async function persistSubscription(subscription: Stripe.Subscription) {
   const userId = await resolveUserId(subscription, customerId);
   if (!userId) throw new Error("No SSPACE user mapped to Stripe subscription");
   const state = statusOf(subscription.status);
-  const periodEnd = subscription.items.data[0]?.current_period_end;
+  const periodEnd = (subscription as unknown as { current_period_end?: number }).current_period_end
+    ?? (subscription.items.data[0] as unknown as { current_period_end?: number } | undefined)?.current_period_end;
   const { error } = await admin.from("encounter_subscriptions").upsert({
     user_id: userId,
     plan: state === "active" || state === "trialing" ? "premium" : "free",
