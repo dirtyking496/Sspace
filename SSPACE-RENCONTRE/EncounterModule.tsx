@@ -12,7 +12,7 @@ type Profile = {
 };
 type Match = { id: string; user_a: string; user_b: string; created_at: string };
 type ChatMessage = { id: string; match_id: string; sender_id: string; body: string; created_at: string };
-type EventItem = { id: string; owner_id: string; title: string; description: string; city: string; region: string; starts_at: string; ends_at: string; capacity: number | null };
+type EventItem = { id: string; owner_id: string; title: string; description: string; city: string; region: string; starts_at: string; ends_at: string; capacity: number | null };\ntype IncomingLike = { from_user_id: string; like_type: string; created_at: string };
 
 const INTENTS = [
   ["dating", "Rencontres amoureuses"], ["friendship", "Amitié"],
@@ -28,7 +28,7 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
   const [people, setPeople] = useState<Record<string, Profile>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeMatch, setActiveMatch] = useState<string | null>(null);
-  const [events, setEvents] = useState<EventItem[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);\n  const [incomingLikes, setIncomingLikes] = useState<IncomingLike[]>([]);\n  const [premium, setPremium] = useState(false);
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,7 +36,7 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
   const [eventForm, setEventForm] = useState({ title: "", description: "", city: "", region: "Bas-Saint-Laurent", starts_at: "" });
 
   const loadCore = useCallback(async () => {
-    const [p, pref, m, e] = await Promise.all([
+    const [p, pref, m, e, sub] = await Promise.all([
       supabase.from("encounter_profiles").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("encounter_preferences").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("encounter_matches").select("*").or(`user_a.eq.${userId},user_b.eq.${userId}`).order("created_at", { ascending: false }),
@@ -56,7 +56,7 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
         if (found.data) setPeople(Object.fromEntries((found.data as Profile[]).map(x => [x.user_id, x])));
       }
     }
-    if (e.data) setEvents(e.data as EventItem[]);
+    if (e.data) setEvents(e.data as EventItem[]);\n    setPremium(!!sub.data && sub.data.plan === "premium" && sub.data.status === "active" && (!sub.data.current_period_end || new Date(sub.data.current_period_end) > new Date()));
   }, [supabase, userId]);
 
   const loadCandidates = useCallback(async () => {
@@ -88,6 +88,18 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
       }).subscribe();
     return () => { alive = false; void supabase.removeChannel(channel); };
   }, [supabase, activeMatch]);
+
+  const loadIncomingLikes = async () => {
+    const result = await supabase.rpc("encounter_get_incoming_likes");
+    if (result.error) { setNotice(result.error.message); return; }
+    const likes = (result.data || []) as IncomingLike[];
+    setIncomingLikes(likes);
+    const ids = likes.map(x => x.from_user_id);
+    if (ids.length) {
+      const found = await supabase.from("encounter_profiles").select("*").in("user_id", ids);
+      if (found.data) setPeople(old => ({ ...old, ...Object.fromEntries((found.data as Profile[]).map(x => [x.user_id, x])) }));
+    }
+  };
 
   const startPremiumCheckout = async () => {
     setBusy(true);
@@ -250,7 +262,7 @@ export default function EncounterModule({ supabase, userId }: { supabase: Supaba
           <label>Distance maximale (km)<input type="number" min="1" max="500" value={preferences.max_distance_km} onChange={e => setPreferences({ ...preferences, max_distance_km: Number(e.target.value) })}/></label>
           <label>Intentions<select multiple value={preferences.intents} onChange={e => setPreferences({ ...preferences, intents: Array.from(e.target.selectedOptions).map(x => x.value) })}>{INTENTS.map(x => <option key={x[0]} value={x[0]}>{x[1]}</option>)}</select></label>
         </div><label className="encounter-switch"><input type="checkbox" checked={preferences.show_region} onChange={e => setPreferences({ ...preferences, show_region: e.target.checked })}/>Afficher ma région</label><button className="encounter-primary" onClick={() => void savePreferences()}>Enregistrer les filtres</button></div>
-        <div className="encounter-panel"><h2>Abonnement</h2><p>Les fonctions Premium sont attribuées après validation Stripe côté serveur.</p><span className="encounter-pill">FREEMIUM</span><div className="encounter-actions" style={{marginTop:14}}><button className="encounter-primary" disabled={busy} onClick={() => void startPremiumCheckout()}>Passer à Premium</button><button className="encounter-secondary" disabled={busy} onClick={() => void openBillingPortal()}>Gérer mon abonnement</button></div></div>
+        <div className="encounter-panel"><h2>Abonnement</h2><p>{premium ? "Ton abonnement Premium est actif." : "Les fonctions Premium sont attribuées après validation Stripe côté serveur."}</p><span className="encounter-pill">{premium ? "PREMIUM ACTIF" : "GRATUIT"}</span><div className="encounter-actions" style={{marginTop:14}}><button className="encounter-primary" disabled={busy} onClick={() => void startPremiumCheckout()}>Passer à Premium</button><button className="encounter-secondary" disabled={busy} onClick={() => void openBillingPortal()}>Gérer mon abonnement</button></div></div>
       </section>}
       <footer className="encounter-footer">SSPACE RENCONTRE · 18+ · Respect, consentement et sécurité.</footer>
     </main>
