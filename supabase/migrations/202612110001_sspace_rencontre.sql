@@ -129,10 +129,10 @@ create index if not exists encounter_messages_match_idx on public.encounter_mess
 create index if not exists encounter_events_start_idx on public.encounter_events(status, starts_at);
 
 -- Enable Realtime delivery for private match messages; row access remains controlled by RLS.
-do $ begin
+do $$ begin
   alter publication supabase_realtime add table public.encounter_messages;
 exception when duplicate_object then null;
-end $;
+end $$;
 
 alter table public.encounter_profiles enable row level security;
 alter table public.encounter_preferences enable row level security;
@@ -304,7 +304,7 @@ returns table(from_user_id uuid, like_type text, created_at timestamptz)
 language plpgsql
 security definer
 set search_path = pg_catalog, public, auth, private
-as $
+as $$
 declare v_me uuid := auth.uid();
 begin
   if v_me is null then raise exception 'Authentication required'; end if;
@@ -319,7 +319,7 @@ begin
       (b.blocker_id=v_me and b.blocked_id=l.from_user_id) or (b.blocker_id=l.from_user_id and b.blocked_id=v_me))
     order by l.created_at desc limit 100;
 end;
-$;
+$$;
 revoke all on function private.encounter_get_incoming_likes() from public, anon, authenticated;
 grant execute on function private.encounter_get_incoming_likes() to authenticated;
 
@@ -328,7 +328,7 @@ returns table(from_user_id uuid, like_type text, created_at timestamptz)
 language sql
 security invoker
 set search_path = pg_catalog, public, private
-as $ select * from private.encounter_get_incoming_likes(); $;
+as $$ select * from private.encounter_get_incoming_likes(); $$;
 revoke all on function public.encounter_get_incoming_likes() from public, anon;
 grant execute on function public.encounter_get_incoming_likes() to authenticated;
 
@@ -338,7 +338,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare v_capacity integer; v_count integer;
 begin
   if new.status <> 'going' then return new; end if;
@@ -351,10 +351,13 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists encounter_event_capacity_guard on public.encounter_event_members;
 create trigger encounter_event_capacity_guard before insert or update of status
 on public.encounter_event_members for each row execute function private.encounter_check_event_capacity();
+revoke all on function private.encounter_check_event_capacity() from public, anon, authenticated;
 
 comment on table public.encounter_profiles is 'SSPACE RENCONTRE profile data. Age is self-declared until verification_status=verified.';
 comment on table public.encounter_subscriptions is 'Server-managed Stripe entitlement; clients have read-only access.';
+
+notify pgrst, 'reload schema';
